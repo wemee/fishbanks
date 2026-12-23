@@ -4,7 +4,9 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Scope (read first)
 
-**此為獨立專案，請忽略上層目錄 `wemee.github.io/CLAUDE.md` 的所有內容。** 雖然這個目錄目前實際位於 `wemee.github.io/public/fishbanks/`，但 fishbanks 本身是獨立維護的舊式靜態網頁應用，與外層的 Astro 5 / React 19 / Tailwind 專案完全無關，**不適用** 外層 CLAUDE.md 中描述的目錄結構、build 流程、TypeScript GameCore/Agent 架構、ml-training 規範等。所有規範以本檔為準。
+**此為獨立專案**，是獨立維護的舊式靜態網頁應用，所有規範以本檔為準。推上 `main` 就由 GitHub Pages 直接發布根目錄，沒有 build 步驟；`.nojekyll` 要保留。
+
+這是別人委託借放的作品，頁面不要加連到其他網站首頁或導覽的連結。原廠註冊碼已從程式和全部歷史移除，不要再放回來（見 `NOTES.md`）。
 
 ## Project overview
 
@@ -135,4 +137,4 @@ shipsToDeep[0]   // 永遠忽略
 - ArrowRight 鍵盤導航（vanilla DOM，無 jQuery）
 - `processDecisions` → `executeTurn` → `advanceGameYear` → graphs 全鏈
 
-要跑：本機 `npm run dev`（外層 Astro 專案）開到 `http://localhost:4321/fishbanks/Fishbanks.html`，然後 `cd /tmp/fb-pw && node verify.js`。
+要跑：在本 repo 根目錄執行 `python3 -m http.server 4321 --bind 127.0.0.1 -d ..`，開到 `http://localhost:4321/fishbanks/Fishbanks.html`，然後 `cd /tmp/fb-pw && node verify.js`。

@@ -4,25 +4,31 @@
 
 | 名稱 | 指向 | 用途 |
 |---|---|---|
-| `fishbanks-v1-original` (tag) | `c6f2367` | 中文化原版的最後狀態，永久書籤 |
-| `main` | `33f7ce8` | 原版 + CLAUDE.md（無程式碼變動） |
-| `fishbanks-refactor` (branch) | 從 main 分出 | bug 修正與重構工作分支 |
+| `fishbanks-v1-original` (tag) | `6431481` | 中文化原版的最後狀態，永久書籤（註冊碼已移除，見下方說明） |
+| 重構起點 | `26187e6` | 原版 + CLAUDE.md（無程式碼變動） |
+| `main` | 最新 | 線上版本，推上去就由 GitHub Pages 發布 |
+
+### 2026-12-23 獨立成自己的 repo
+
+歷史從原本的 repo 拆出來，所以 commit hash 全部重算過，本檔的 hash 已換成新的。
+
+拆的時候從**全部歷史**移除原廠註冊碼：刪掉 `key.txt`，`teamslib.js` 裡寫死的註冊碼改成 `REMOVED`，並跳過啟動時的檢查。`fishbanks-v1-original` 和 `v1/` 跟 2017 年原版只差這一段，玩法不變。
 
 ## 退回原版的指令備忘
 
 | 想做的事 | 指令 |
 |---|---|
 | 查看 tag 的描述 | `git tag -n3 fishbanks-v1-original` |
-| 看一下原版的某個檔案長怎樣 | `git show fishbanks-v1-original:public/fishbanks/mainlib.js` |
-| 把整個 fishbanks 資料夾還原成原版 | `git checkout fishbanks-v1-original -- public/fishbanks/` |
-| 完全放棄重構分支 | `git switch main && git branch -D fishbanks-refactor` |
-| 重構分支某個 commit 反悔 | `git revert <hash>`（保留歷史的反向修補） |
-| 看「原版 vs 現在」的差異 | `git diff fishbanks-v1-original HEAD -- public/fishbanks/` |
-| 看「原版 vs 現在」改了哪些檔 | `git diff --stat fishbanks-v1-original HEAD -- public/fishbanks/` |
+| 看一下原版的某個檔案長怎樣 | `git show fishbanks-v1-original:mainlib.js` |
+| 把整個專案還原成原版（還沒 commit，後來新增的檔案也會移除） | `git restore --source=fishbanks-v1-original --staged --worktree .` |
+| 反悔上一行 | `git restore --source=HEAD --staged --worktree .` |
+| 某個 commit 反悔 | `git revert <hash>`（保留歷史的反向修補） |
+| 看「原版 vs 現在」的差異 | `git diff fishbanks-v1-original HEAD` |
+| 看「原版 vs 現在」改了哪些檔 | `git diff --stat fishbanks-v1-original HEAD` |
 
 ## Commit 慣例
 
-重構分支上，**每一類修改一個 commit**，方便客戶要求時可單獨 `git revert`。例如：
+**每一類修改一個 commit**，方便客戶要求時可單獨 `git revert`。例如：
 
 ```
 fix: correct comma-operator bug in initializeGame
@@ -40,36 +46,36 @@ chore: remove dead registration key validation
 
 ### 🔴 真實的 bug（全部完成 ✅）
 
-- [x] `mainlib.js:539` comma operator 誤用：`totalCatchDeep, totalCatchCoast = 0;` 只設了第二個變數 — `85f17fa`
-- [x] `mainlib.js:1657` CSV 報表標頭少一隊（`<teams` 應為 `<=teams`），最後一隊資料會錯位 — `8804baa`
-- [x] `mainlib.js:183` `getRevokeShips()` 沒收 team 參數，卻引用了未定義的 `t` — `94099ea`
-- [x] `mainlib.js:288 / 301` `resetGameYear` 重複定義兩次 — `aa56f2e`
-- [x] 大量未宣告 loop 變數洩漏成 frameset 全域 — `6a9431e`
+- [x] `mainlib.js:539` comma operator 誤用：`totalCatchDeep, totalCatchCoast = 0;` 只設了第二個變數 — `17825f2`
+- [x] `mainlib.js:1657` CSV 報表標頭少一隊（`<teams` 應為 `<=teams`），最後一隊資料會錯位 — `bdb0d50`
+- [x] `mainlib.js:183` `getRevokeShips()` 沒收 team 參數，卻引用了未定義的 `t` — `1d008ec`
+- [x] `mainlib.js:288 / 301` `resetGameYear` 重複定義兩次 — `029c147`
+- [x] 大量未宣告 loop 變數洩漏成 frameset 全域 — `c3bac28`
   - 實際修了：`readCookie` 的 `offset` / `end`、`saveGame` 的 `t`、`generateTeamCSVReport` 的 `y` / `t`、`generateOperatorCSVReport` 的 `y`、`resumeGameToYear` 的 `t`
   - 原 review 提到的 `mainlib.js:519` `nn` 與 `table()` 的 `y` 經驗證**已在** `var l, y, nn;` 宣告（line 511），是 review 誤判，未實際修改
 
 ### 🟡 已淘汰 API / 風險中等
 
-- [x] `escape()` / `unescape()` / `toGMTString()` — 隨 cookie helpers 一起刪除（這些 API 只在 `writeCookie`/`readCookie` 用到，而那兩個函式在拔掉註冊碼後變成死代碼）— `4a23031`
-- [x] `decisionslib.js` 48 處 `eval("the_form.XxxFld" + t + "Fld.value")` → `the_form["XxxFld" + t + "Fld"].value` — `d609da6`（原預估 60 處，實際 48）
-- [x] 拔掉註冊碼機制（`teamslib.js` 寫死 + `mainlib.js:1207` `validateKey` + `badkey.html` + `key.txt` 全部移除）— `4a23031`
+- [x] `escape()` / `unescape()` / `toGMTString()` — 隨 cookie helpers 一起刪除（這些 API 只在 `writeCookie`/`readCookie` 用到，而那兩個函式在拔掉註冊碼後變成死代碼）— `e8908d5`
+- [x] `decisionslib.js` 48 處 `eval("the_form.XxxFld" + t + "Fld.value")` → `the_form["XxxFld" + t + "Fld"].value` — `3e13f32`（原預估 60 處，實際 48）
+- [x] 拔掉註冊碼機制（`teamslib.js` 寫死 + `mainlib.js:1207` `validateKey` + `badkey.html` + `key.txt` 全部移除）— `e8908d5`
 - [ ] 每個 .js 加 `'use strict';`
 
 ### 🟢 體質改善
 
-- [x] 刪 `mainlib.js:1141-1191` `original_calcSalvageValue`（dead code）— `c60e767`（−52 行）
-- [x] 清理 `// Deprecated` 註解的舊變數 — `639f4ea`（commented-out fishPrice/price/priceDeep/priceCoast/fishSalesPrice 全刪、`getFishSalesPrice` 無 caller 刪；`setFishSalesPrice` 仍被 setuplib.js 呼叫故保留並維持 Deprecated 標籤）
-- [x] 補上 `UntitledFrame-1.html`（避免 console 404）— `b0eaa3f`
-- [x] 英文 alert 訊息中文化（mainlib / decisionslib / setuplib / graphslib 共 35+ 處）— `18afcf1`，順便修正兩處 "mast" → "must" 的 typo
-- [x] 移除 jQuery 1.7.1 依賴 — `d7ac1be`（`decisionslib.js` 兩個 jQuery 用法改成 `Element.closest/nextElementSibling/querySelector` + `focusin` 事件；連同 setup.html / decisions.html 的 `<script>` tag 與 `files/jquery-1.7.1.min.js` 全刪。setuplib.js 也順手把 commented-out 的 jQuery 死代碼清掉）
+- [x] 刪 `mainlib.js:1141-1191` `original_calcSalvageValue`（dead code）— `97a3a57`（−52 行）
+- [x] 清理 `// Deprecated` 註解的舊變數 — `74fb654`（commented-out fishPrice/price/priceDeep/priceCoast/fishSalesPrice 全刪、`getFishSalesPrice` 無 caller 刪；`setFishSalesPrice` 仍被 setuplib.js 呼叫故保留並維持 Deprecated 標籤）
+- [x] 補上 `UntitledFrame-1.html`（避免 console 404）— `1d1207c`
+- [x] 英文 alert 訊息中文化（mainlib / decisionslib / setuplib / graphslib 共 35+ 處）— `4da37ec`，順便修正兩處 "mast" → "must" 的 typo
+- [x] 移除 jQuery 1.7.1 依賴 — `fd317fa`（`decisionslib.js` 兩個 jQuery 用法改成 `Element.closest/nextElementSibling/querySelector` + `focusin` 事件；連同 setup.html / decisions.html 的 `<script>` tag 與 `files/jquery-1.7.1.min.js` 全刪。setuplib.js 也順手把 commented-out 的 jQuery 死代碼清掉）
 
 ### 🕰 v1 中文化原版並存
 
-從 tag `fishbanks-v1-original` (commit `c6f2367`) 用 `git archive | tar` 倒進 `public/fishbanks/v1/`（~780KB，完整自包含 jQuery 1.7.1 / key.txt / badkey.html / 舊 frameset 6 子頁）。新版改動不會碰到，v1 永久凍結。
+從 tag `fishbanks-v1-original` (commit `6431481`) 用 `git archive | tar` 倒進 `v1/`（~780KB，完整自包含 jQuery 1.7.1 / badkey.html / 舊 frameset 6 子頁）。新版改動不會碰到，v1 永久凍結；唯一的例外是移除註冊碼和它的檢查。
 
 URL：
 - 新版 SPA：`/fishbanks/Fishbanks.html`（首頁）
-- v1 原版 frameset：`/fishbanks/v1/Fishbanks.html`（顯式 path 因為 Astro dev 不 auto-serve directory index；GitHub Pages 通常會但寫死最保險）
+- v1 原版 frameset：`/fishbanks/v1/Fishbanks.html`（寫死檔名，不依賴 directory index）
 
 切換連結放在 teams + about 兩個 pre-game 頁面的頁尾（淺灰小字 + 點線下底，不搶 CTA）。**setup 故意跳過**因為使用者可能已調整起始參數，誤觸會丟掉。**in-game 頁面也沒有**因為這個切換等於整局放棄，beforeunload guard 也擋不住 cross-document 連結。
 
@@ -85,7 +91,7 @@ URL：
 
 ⚠️ 這只擋誤觸，不是持久化。要真正續局（隔天接著上、跨 session）得另開議題上 localStorage（會牽動存檔格式 + 清檔入口 + 28 個 verify 重驗）。
 
-### 🐛 Fuzz Harness 抓到的 7 個 bug — `de4295b`
+### 🐛 Fuzz Harness 抓到的 7 個 bug — `efed666`
 
 5 分鐘 headless Playwright fuzz（隨機 fill / click / goto / back / refresh / forward），第一輪跑 6591 iterations 抓到 6 個 unique signatures，分析得 3 個獨立根因（A、B、C）。修完再跑找到 2 個（D、E）；修完再跑找到 1 個（G）；過程中還意外撞到 1 個讓 Chromium hang 7 小時的 hang-bug（F）。
 
@@ -103,7 +109,7 @@ URL：
 
 ### 🧪 Playwright 驗證
 
-`/tmp/fb-pw/verify.js`（headless chromium，需要 `npm run dev` + `npm i -D playwright` + `npx playwright install chromium`）
+`/tmp/fb-pw/verify.js`（headless chromium，需要本機 server（指令見 CLAUDE.md 的「驗證」）+ `npm i -D playwright` + `npx playwright install chromium`）
 
 跑過 21 個檢查全 PASS：
 
@@ -135,7 +141,7 @@ FUZZ_SEED=12345 node fuzz.js           # 用指定 seed reproduce
 
 ### 🔵 大重構
 
-- [x] HTML5 `<frameset>` → SPA + `history.pushState` — Phase 1-7（commits `9a2bd54` → `Phase 7`）
+- [x] HTML5 `<frameset>` → SPA + `history.pushState` — Phase 1-7（commits `32cf0de` → `Phase 7`）
   - 新 `Fishbanks.html` 為 SPA shell：6 個 inline `<template>` + `files/router.js`
   - 路由 query string：`?page=decisions`（GitHub Pages 友善）
   - 全部 `parent.xxx` 仍可運作（`parent === window`），不需要逐處改寫；只清掉會引起遞迴的 wrapper（mainlib 已定義同名函式時）
@@ -148,7 +154,7 @@ FUZZ_SEED=12345 node fuzz.js           # 用指定 seed reproduce
   - 加 `body { padding:8px; box-sizing:border-box }` + `img { max-width:100%; height:auto }` 兩條全域規則讓 banner 跟著縮
   - 驗證：3 viewport (iPad 直 768 / 橫 1024 / 投影機 1280) × 6 頁 = 18 個組合 0 overflow；happy-path 28/28 verify 仍 PASS
 - [ ] 完整 mobile rebuild（手機編輯）— 暫不做，需要把 N 隊 × D1-D18 的 table 改成 per-team 卡片/accordion 才能塞進手機，目前使用情境不需要
-- [x] Chart.js 1.0.2 → 4.4.0 — `a35bccb`
+- [x] Chart.js 1.0.2 → 4.4.0 — `9596a57`
   - 機械式 rename 6 個 palette / dataset 屬性（fillColor → backgroundColor 等）
   - 7 個 constructor 改成 `new Chart(ctx, {type:"line", data, options})`
   - `datasetFill: false` 換成 `scales: { y: { beginAtZero: true } }` — Y 軸從 0 起，比舊版 auto-scale 更誠實
